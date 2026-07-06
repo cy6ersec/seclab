@@ -7,6 +7,7 @@ import (
 	"net"
 	"net/http"
 	"os"
+	"os/exec"
 	"strings"
 	"sync"
 	"time"
@@ -29,7 +30,7 @@ func main() {
 	sources := []IPSource{
 		{Name: "Mullvad Privacy API", URL: "https://mullvad.net"},
 		{Name: "Cloudflare icanhazip", URL: "https://icanhazip.com"},
-		{Name: "Ipify Engine", URL: "https://ipify.org"},
+		{Name: "Ipify Engine", URL: "https://api.ipify.org"},
 	}
 
 	ctx, cancel := context.WithTimeout(context.Background(), httpTimeout)
@@ -72,9 +73,13 @@ func main() {
 	for res := range resultChan {
 		if res.Err == nil {
 			fmt.Printf("Ваш внешний IP-адрес: %s (получен через %s)\n", res.IP, res.SourceName)
+			notificationTitle := "Better IP Checker"
+			notificationBody := fmt.Sprintf("Внешний IP определен: %s\nИсточник: %s", res.IP, res.SourceName)
+			exec.Command("notify-send", "-i", "network-wired", notificationTitle, notificationBody).Run()
 			cancel()
 			return
 		}
+
 		if !strings.Contains(res.Err.Error(), "context canceled") {
 			fmt.Fprintf(os.Stderr, "[-] %s вернул ошибку: %v\n", res.SourceName, res.Err)
 		}
